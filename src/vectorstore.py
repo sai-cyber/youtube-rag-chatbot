@@ -1,0 +1,63 @@
+from langchain_openai import OpenAIEmbeddings
+from langchain_pinecone import PineconeVectorStore
+from pinecone import Pinecone
+from src.config import (
+    OPENAI_API_KEY,
+    PINECONE_API_KEY,
+    PINECONE_INDEX_NAME,
+    EMBEDDING_MODEL,
+    RETRIEVAL_K
+)
+
+def get_embeddings():
+    # returns open ai embedding model
+    return OpenAIEmbeddings(
+        model = EMBEDDING_MODEL,
+        api_key = OPENAI_API_KEY
+    )
+
+def get_vectorstore():
+    # connect to pinecone index and return the vector store
+    embeddings = get_embeddings()
+    vectorstore = PineconeVectorStore(
+        index_name = PINECONE_INDEX_NAME,
+        embedding = embeddings,
+        pinecone_api_key = PINECONE_API_KEY
+    )
+
+    return vectorstore
+
+def upsert_chunks(chunks: list):
+    # embed chunks and upsert them into pinecone
+    embeddings = get_embeddings()
+    vectorstore = PineconeVectorStore.from_documents(
+        documents = chunks,
+        embedding = embeddings,
+        index_name = PINECONE_INDEX_NAME,
+        pinecone_api_key = PINECONE_API_KEY
+    )
+
+def get_retriever():
+    # return a retriever from the the vector store
+    vectorstore = get_vectorstore()
+    retriever = vectorstore.as_retriever(
+        search_type = "similarity",
+        search_kwargs = {"k": RETRIEVAL_K}
+    )
+    return retriever
+
+def is_video_indexed(video_id: str) -> bool:
+    # check if the video has already been indexed in pinecone
+
+    pc = Pinecone(api_key= PINECONE_API_KEY)
+    index = pc.Index(PINECONE_INDEX_NAME)
+    stats = index.describe_index_stats()
+
+    results = index.query(
+        vector = [0.0] * 1536,
+        top_k = 1,
+        filter = {"video_id": {"$eq": video_id}},
+        include_metadata = True
+    )
+
+    return len(results["matches"]) > 0

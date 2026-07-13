@@ -47,17 +47,19 @@ def get_retriever():
     return retriever
 
 def is_video_indexed(video_id: str) -> bool:
-    # check if the video has already been indexed in pinecone
-
-    pc = Pinecone(api_key= PINECONE_API_KEY)
+    pc = Pinecone(api_key=PINECONE_API_KEY)
     index = pc.Index(PINECONE_INDEX_NAME)
-    stats = index.describe_index_stats()
+
+    print(f"Looking for video_id: {video_id}")
+
+    embeddings = get_embeddings()
+    query_vector = embeddings.embed_query("test") # this is just a placeholder query to get the vector representation
 
     results = index.query(
-        vector = [0.0] * 1536,
-        top_k = 1,
+        vector = query_vector,
+        top_k=1,
         filter = {"video_id": {"$eq": video_id}},
-        include_metadata = True
+        include_metadata=True
     )
 
     return len(results["matches"]) > 0

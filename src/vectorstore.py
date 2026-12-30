@@ -37,12 +37,18 @@ def upsert_chunks(chunks: list):
         pinecone_api_key = PINECONE_API_KEY
     )
 
-def get_retriever():
-    # return a retriever from the the vector store
+def get_retriever(video_id: str):
+    # return a retriever that only searches the chunks of one video
+    # all videos share one pinecone index, so without the filter
+    # an answer could be built from a different video's transcript
     vectorstore = get_vectorstore()
     retriever = vectorstore.as_retriever(
         search_type = "similarity",
-        search_kwargs = {"k": RETRIEVAL_K}
+        search_kwargs = {
+            "k": RETRIEVAL_K,
+            # every chunk is saved with its video_id in the metadata
+            "filter": {"video_id": {"$eq": video_id}}
+        }
     )
     return retriever
 

@@ -68,7 +68,7 @@ with st.sidebar:
             if is_video_indexed(video_id):
                 st.success("Already indexed — loading instantly")
                 st.session_state.video_id = video_id
-                retriever = get_retriever()
+                retriever = get_retriever(video_id)
                 st.session_state.retriever = retriever
                 st.session_state.chain = get_rag_chain(retriever)
                 st.session_state.messages = []
@@ -76,7 +76,7 @@ with st.sidebar:
                 with st.spinner("Fetching transcript and indexing..."):
                     chunks = get_chunks(url_input)
                     upsert_chunks(chunks)
-                    retriever = get_retriever()
+                    retriever = get_retriever(video_id)
                     st.session_state.video_id = video_id
                     st.session_state.retriever = retriever
                     st.session_state.chain = get_rag_chain(retriever)

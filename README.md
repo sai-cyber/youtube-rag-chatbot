@@ -28,7 +28,7 @@ YouTube URL
 Extract transcript          ← youtube-transcript-api
      │
      ▼
-Split into chunks           ← RecursiveCharacterTextSplitter (1000 chars, 200 overlap)
+Split into chunks           ← RecursiveCharacterTextSplitter (1500 chars, 200 overlap)
      │
      ▼
 Embed chunks                ← OpenAI text-embedding-3-small
@@ -40,7 +40,7 @@ Store in Pinecone           ← Pinecone Serverless (persistent cloud vector sto
 User asks a question
      │
      ▼
-Embed question + retrieve   ← Pinecone similarity search (top 4 chunks)
+Embed question + retrieve   ← Pinecone similarity search (top 5 chunks)
      │
      ▼
 Generate answer             ← GPT-4o-mini via LangChain LCEL chain
@@ -61,7 +61,7 @@ Display in Streamlit UI
 | Vector Store | Pinecone Serverless |
 | Transcript | youtube-transcript-api |
 | UI | Streamlit |
-| Evaluation | RAGAS (coming soon) |
+| Evaluation | RAGAS |
 
 ---
 
@@ -75,7 +75,7 @@ youtube-rag-chatbot/
 │   ├── youtube_loader.py   # Transcript fetching and chunking
 │   ├── vectorstore.py      # Pinecone connection, upsert, retrieval
 │   ├── rag_chain.py        # LangChain RAG chain (LCEL)
-│   └── evaluation.py       # RAGAS evaluation (coming soon)
+│   └── evaluation.py       # Compares chunking and retrieval settings
 ├── .env.example            # Required environment variables
 ├── requirements.txt
 └── README.md
@@ -94,7 +94,7 @@ youtube-rag-chatbot/
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/yourusername/youtube-rag-chatbot.git
+git clone https://github.com/sai-cyber/youtube-rag-chatbot.git
 cd youtube-rag-chatbot
 ```
 
@@ -129,6 +129,7 @@ PINECONE_INDEX_NAME=youtube-rag
 
 In your Pinecone dashboard, create an index with:
 - **Name:** `youtube-rag`
+- **Type:** dense vector index (not a document schema index)
 - **Dimensions:** `1536`
 - **Metric:** `cosine`
 
@@ -167,14 +168,24 @@ Using a video about transformers and LLMs:
 
 ---
 
-## Evaluation (Coming Soon)
+## Evaluation
 
-RAG pipeline evaluation using [RAGAS](https://docs.ragas.io/) across four metrics:
+`src/evaluation.py` compares 12 retrieval setups on the questions in `eval/test_set.json`:
 
-- **Faithfulness** — does the answer stay grounded in the retrieved context?
-- **Answer Relevancy** — is the answer relevant to the question?
-- **Context Precision** — are the retrieved chunks actually useful?
-- **Context Recall** — did retrieval find all the information needed?
+| Setting | Values |
+|---|---|
+| Chunk size | 500, 1000, 1500 characters |
+| Overlap | 50, 200 |
+| Chunks retrieved | 3, 5 |
+
+Each setup is scored with [RAGAS](https://docs.ragas.io/) (faithfulness, answer correctness, answer relevancy, context precision, context recall). A separate LLM judge marks each answer correct or incorrect against a reference answer.
+
+```bash
+python -m src.evaluation                        # full run, uses OpenAI credits
+python -m src.evaluation --limit 2 --setups 1   # quick trial
+```
+
+Results are written to `eval/results/`.
 
 ---
 
